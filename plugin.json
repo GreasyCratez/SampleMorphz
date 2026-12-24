@@ -1,0 +1,18 @@
+{
+  "name": "SampleMorphz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.1.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "SMrz",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/samplemorphz-arm32.so",
+  "file64": "VST/samplemorphz-arm64.so",
+  "description": "Morphing synthesizer for your own samples. Put a WAV on each corner of the square: SampleMorphz takes it apart into 64 partials, 16 noise bands and its own pitch movement, and the puck blends those, not the finished sounds. Then record the puck: press REC, draw on the pad, and your motion plays back in time with the MPC, looped, reversed, stretched, stepped or once per note, eight takes to a project. 32 built-in spectra, 16 factory samples, spectral filter, vowel, two envelopes, chorus, delay and reverb.",
+  "author": "GreasyCratez",
+  "url": "https://greasy.wtf/cratez",
+  "license": "MIT"
+}
