@@ -21,6 +21,7 @@
 #include "sm_files.h"
 #include "sm_bank.h"
 #include "gc_preset_report.h"
+#include "gc_banks.h"
 
 #include <atomic>
 #include <chrono>
@@ -69,7 +70,7 @@ class SampleMorphz : public mpc::Plugin
         i.name = "SampleMorphz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('S', 'M', 'r', 'z');   // == "uid" in plugin.json
-        i.version = 1000;                               // 0.1.0
+        i.version = 1010;                               // 0.1.1
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -89,6 +90,7 @@ public:
             mpc::Param d = descriptor(j);
             if (j >= kSound || j == kbrowse || j == kloadto || j == kkeep || j == kcutlen) d.automatable = false;
             if (j == krec || j == kplay) d.automatable = true;          // so a pad or a sequence can press them
+            if (j == kbank) d.automatable = true;          // the Bank knob: all a host without a touch screen needs
             addParam(d);
             seed[(size_t)j] = d.def;
         }
@@ -101,6 +103,7 @@ public:
         std::fill(shown_, shown_ + kLive, -1);
         pluginDir_ = pluginFolder();   // (not mpc::pluginFolder(): its static crashes at unload)
         quietUntil_.store(nowMs() + 2000);
+        shelf_.look(pluginDir_);
         openFolder("", "");
         for (int j = kSound; j < kLive0; ++j) keyLast_[j] = get(j);
 #if defined(SAMPLEMORPHZ_PROBE)
@@ -217,6 +220,7 @@ public:
 
     bool formatValue(int j, float v, std::string& out) override
     {
+        if (j == kbank) { out = shelf_.text((int)std::lround(v)); return true; }
         char b[64];
         auto text = [&](const std::string& s) { std::lock_guard<std::mutex> lk(txt_); out = s; return true; };
         auto print = [&](const char* f, double x) { std::snprintf(b, sizeof b, f, x); out = b; return true; };
@@ -698,8 +702,9 @@ private:
             delete retired_.exchange(nullptr, std::memory_order_acq_rel);
             if (!picking_.load(std::memory_order_acquire))
             {
-                if (restored_.exchange(false, std::memory_order_acq_rel)) { syncKeys(); for (uint32_t& u : userSerial_) ++u; sourcesTick(true); }
+                if (restored_.exchange(false, std::memory_order_acq_rel)) { bankShown_.clear(); syncKeys(); for (uint32_t& u : userSerial_) ++u; sourcesTick(true); }
                 browserTick();
+                banksTick();
                 sourcesTick(false);
                 namesTick();
             }
@@ -783,7 +788,8 @@ private:
             { std::lock_guard<std::mutex> lk(txt_); path = user_[s]; }
             if (path.empty()) { sayStatus(std::string("Corner ") + letter + ": load a WAV here"); return nullptr; }
             name = stem(path);
-            const std::string found = relocate(path, pluginDir_);
+            std::string found = relocate(path, pluginDir_);
+            if (found.empty()) { shelf_.look(pluginDir_); found = shelf_.path(shelf_.find(path)); }     // the plugin was moved
             if (found.empty()) { sayStatus("Missing: " + fitText(name, 24)); return nullptr; }
             path = found;
             len = w.cutLen;
@@ -840,6 +846,30 @@ private:
             say(knameA + s, name_[s], n);
         }
         infoTick();
+    }
+
+    // The Bank knob: a file of the plugin's Banks folder goes on the corner Load To names. It follows what is there.
+    void banksTick()
+    {
+        const int n = bankKnob_.turned((int)std::lround(get(kbank)), nowMs() < quietUntil_.load(std::memory_order_relaxed));
+        if (n == 0 && shelf_.look(pluginDir_)) mark(kbank);                       // back at None: look for new files
+        const std::string file = n > 0 ? shelf_.path(n) : std::string();
+        if (!file.empty())
+        {
+            Audio a;
+            if (loadWav(file, 0.0f, get(kcutlen), a)) loadUser(file);
+            else sayStatus("Cannot read " + fitText(stem(file), 22));
+        }
+        if (!bankKnob_.idle()) return;
+        const int s = pick(get(kloadto), 4);
+        std::string there;                                                       // the player's file on that corner
+        if (pick(get(kModel(s)), kSourceCount) == kYours) { std::lock_guard<std::mutex> lk(txt_); there = user_[s]; }
+        const std::string now = std::to_string(s) + there;
+        if (now == bankShown_) return;
+        bankShown_ = now;
+        const int place = shelf_.find(there);
+        put(kbank, (float)place); bankKnob_.set(place);
+        mark(kbank);                                                             // the same number may have another name now
     }
 
     // ----- browser: seven lines around the cursor, any of them can be touched ---------------------------------------------
@@ -967,6 +997,7 @@ private:
     int64_t seenAt_ = 0;
     uint32_t serial_ = 0, userSerial_[4] = { 0, 0, 0, 0 }, lastGood_[4] = { 0, 0, 0, 0 };
     std::vector<std::pair<std::string, std::shared_ptr<const Sample>>> cache_;
+    gcbanks::Shelf shelf_{ gcbanks::wav }; gcbanks::Knob bankKnob_; std::string bankShown_;
     std::vector<BrowseEntry> brList_;
     std::string brDir_;
     int brCursor_ = 0, lastBrowse_ = 0;

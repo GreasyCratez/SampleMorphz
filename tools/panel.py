@@ -6,7 +6,7 @@ Q-Link column each parameter is on, and src/sm_params.h for the engine. tools/ma
 import json
 import pathlib
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 UID = "SMrz"
 DESCRIPTION = (
     "Morphing synthesizer for your own samples. Put a WAV on each corner of the square: SampleMorphz takes it apart into "
@@ -233,6 +233,9 @@ for i in range(BARS):
 for i in range(DOTS):
     add("dotx%d" % (i + 1), "Dot X %d" % (i + 1), 0.5, 0, 1, "", dec=3)
     add("doty%d" % (i + 1), "Dot Y %d" % (i + 1), 0.5, 0, 1, "", dec=3)
+
+# 0.1.1: a file of the Banks folder on a knob, for hosts without a touch screen. 0 = none. Appended last: the order is permanent
+add("bank", "Bank", 0, 0, 99, "", "int")
 
 ID = {p[0]: i for i, p in enumerate(params)}
 assert len(ID) == len(params), "duplicate id"

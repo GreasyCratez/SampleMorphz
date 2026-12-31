@@ -40,6 +40,8 @@ It is the sister of [Morphz](https://github.com/GreasyCratez/Morphz), which has 
 - **Keep** decides what a program change leaves alone: your sources, your motion, or both.
 - A project remembers where your file is, not the audio. If the file is gone, the status line says so.
 
+**Or without a touch screen:** put the files in `Content/Banks` inside the plugin folder. On SAMPLES, set **Load To** (Corner A to D) and turn **Bank** to a file: it loads there at once. Added files? Turn the knob back to None and it looks again. Updating the plugin replaces that folder, so keep a copy of your files.
+
 ## Recording a motion
 
 1. On **MORPH** or **MOTION** press **REC**. It waits (amber).
@@ -93,6 +95,7 @@ and 32 programs. **Your Turn** is the plain one to load your own files into.
 
 ## Changes
 
+- **0.1.1**: a `Banks` folder inside the plugin folder, with a Bank knob on the SAMPLES Q-Links, so your files load without a touch screen. Tested on the MPC Key 61 (MPC OS 3.11.0.12).
 - **0.1.0**: first release.
 
 ## Contact

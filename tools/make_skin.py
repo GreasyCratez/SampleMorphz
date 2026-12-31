@@ -342,6 +342,9 @@ def build_page():
             cell(i, q, WARM if k is None else tuple(int(a + (b - a) * .45) for a, b in zip(G.SRC[k], WARM)))
         groups.append([i for i, _ in col])
         boxes.append(rect(fx0 + 3, row0 - 3, fx1 - fx0 - 6, pitch * (len(col) - 1) + ch + 6))
+    if name == "SAMPLES":   # Bank beside Load To on the Q-Links (all a host without a touch screen has); Browse goes to the third column
+        groups = [[ID["bank"], ID["loadto"]] + [i for i in groups[0] if i not in (ID["loadto"], ID["browse"])], groups[1], [ID["browse"]]]
+        assert len(groups[0]) == 4
     finish(name, groups, boxes)
 
 
